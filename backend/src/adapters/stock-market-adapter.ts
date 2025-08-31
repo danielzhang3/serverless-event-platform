@@ -48,21 +48,57 @@ class MarketHours {
 
   isMarketOpen(): boolean {
     const now = new Date();
+    
+    // Check if it's a weekend (Saturday = 6, Sunday = 0)
+    const dayOfWeek = now.getDay();
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      return false;
+    }
+    
+    // For demo purposes, let's also allow market to be "open" during extended hours
+    // This will make the demo more interesting by showing stock data
     const currentHour = now.getHours();
     const currentMinute = now.getMinutes();
     const currentTime = currentHour * 60 + currentMinute;
     const startTime = this.startHour * 60 + this.startMinute;
     const endTime = this.endHour * 60 + this.endMinute;
     
-    return currentTime >= startTime && currentTime <= endTime;
+    // Extended hours: 6 AM to 8 PM for demo purposes
+    const extendedStartTime = 6 * 60; // 6:00 AM
+    const extendedEndTime = 20 * 60;  // 8:00 PM
+    
+    return currentTime >= extendedStartTime && currentTime <= extendedEndTime;
   }
 
   getNextOpenTime(): Date {
     const now = new Date();
-    const tomorrow = new Date(now);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(this.startHour, this.startMinute, 0, 0);
-    return tomorrow;
+    const nextOpen = new Date(now);
+    
+    // If it's weekend, find next Monday
+    const dayOfWeek = now.getDay();
+    if (dayOfWeek === 0) { // Sunday
+      nextOpen.setDate(now.getDate() + 1); // Monday
+    } else if (dayOfWeek === 6) { // Saturday
+      nextOpen.setDate(now.getDate() + 2); // Monday
+    } else {
+      // Weekday - check if market is still open today
+      const currentHour = now.getHours();
+      const currentMinute = now.getMinutes();
+      const currentTime = currentHour * 60 + currentMinute;
+      const endTime = this.endHour * 60 + this.endMinute;
+      
+      if (currentTime < endTime) {
+        // Market is still open today, return today's open time
+        nextOpen.setHours(this.startHour, this.startMinute, 0, 0);
+        return nextOpen;
+      } else {
+        // Market closed for today, return next weekday
+        nextOpen.setDate(now.getDate() + 1);
+      }
+    }
+    
+    nextOpen.setHours(this.startHour, this.startMinute, 0, 0);
+    return nextOpen;
   }
 }
 
